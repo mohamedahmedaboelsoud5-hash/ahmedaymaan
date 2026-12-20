@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خاص بالمعلمين — نظام الأكاديمية الإداري</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- الشريط العلوي -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" onclick="navigate('home')">
+        <div class="brand-icon">🎓</div>
+        <div>
+          <h1>خاص بالمعلمين</h1>
+          <p>إدارة المعلمين • الطلاب والمواعيد • حسابات الأكاديمية</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-btn active" data-view="home" onclick="navigate('home')">الرئيسية</button>
+        <button class="nav-btn" data-view="teachers" onclick="navigate('teachers')">إضافة معلمين</button>
+        <button class="nav-btn" data-view="schedules" onclick="navigate('schedules')">مواعيد اليوم وغداً</button>
+        <button class="nav-btn" data-view="accounts" onclick="navigate('accounts')">الحسابات وتقفيل الشهر</button>
+      </nav>
+
+      <div class="backup-actions">
+        <button class="btn-outline-sm" onclick="exportData()" title="حفظ نسخة احتياطية">⬇ نسخة احتياطية</button>
+        <label class="btn-outline-sm" title="استرجاع نسخة احتياطية">
+          ⬆ استرجاع
+          <input type="file" id="importFile" accept=".json" onchange="importData(event)" hidden>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- مسار التنقل (صفحة داخل صفحة) -->
+  <div class="breadcrumb-bar" id="breadcrumbBar">
+    <div class="container" id="breadcrumbContent"></div>
+  </div>
+
+  <main class="container main-content">
+
+    <!-- 1. الصفحة الرئيسية -->
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <span class="badge">نظام الأكاديمية الإداري</span>
+        <h2>مرحباً بك في لوحة التحكم — خاص بالمعلمين</h2>
+        <p>
+          أضف المعلمين، واربط بكل معلم طلابه ومواعيدهم، وتابع تحصيل الاشتراكات الشهرية بالشيكل
+          مع تقفيل تلقائي لآخر الشهر لكل الشهور والسنوات (2026، 2027 وما بعدها).
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="navigate('teachers')">+ إضافة معلمين</button>
+          <button class="btn-secondary" onclick="navigate('accounts')">فولدر الحسابات وتقفيل الشهر</button>
+        </div>
+      </div>
+
+      <!-- الإحصائيات الفورية -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">إجمالي المعلمين</span>
+          <strong class="stat-value" id="stat-teachers">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">إجمالي الطلاب</span>
+          <strong class="stat-value" id="stat-students">0</strong>
+        </div>
+        <div class="stat-card highlight">
+          <span class="stat-label">محصل الشهر الحالي</span>
+          <strong class="stat-value" id="stat-collected">0 ₪</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">الشهر الحالي</span>
+          <strong class="stat-value" id="stat-month">--/----</strong>
+        </div>
+      </div>
+
+      <!-- البطاقات التعريفية -->
+      <div class="features-grid">
+        <div class="feature-card" onclick="navigate('teachers')">
+          <div class="feature-icon">👨‍🏫</div>
+          <h3>إدارة المعلمين والطلاب</h3>
+          <p>إضافة معلم جديد بالاسم والرقم، وإضافة عدد غير محدود من الطلاب لكل معلم مع مواعيدهم.</p>
+        </div>
+        <div class="feature-card" onclick="navigate('schedules')">
+          <div class="feature-icon">📅</div>
+          <h3>متابعة المواعيد</h3>
+          <p>معرفة مواعيد اليوم وغداً ومواعيد كل معلم مع كل طالب بدقة وسهولة.</p>
+        </div>
+        <div class="feature-card" onclick="navigate('accounts')">
+          <div class="feature-icon">💰</div>
+          <h3>الحسابات وتقفيل الشهر</h3>
+          <p>تسجيل حالة السداد (سدد / لم يسدد) لكل شهر وسنة مع إجمالي المحصل لمطابقة التحويلات.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. فولدر المعلمين (صفحة داخل صفحة) -->
+    <section id="view-teachers" class="view">
+      <div class="page-header">
+        <div>
+          <h2>إدارة المعلمين</h2>
+          <p>اضغط على زر إضافة معلم لإدخال معلم جديد، أو اضغط على اسم المعلم لفتح ملف طلابه.</p>
+        </div>
+        <button class="btn-primary" onclick="openModal('addTeacherModal')">+ إضافة معلم</button>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="teacherSearch" placeholder="ابحث باسم المعلم أو رقمه..." oninput="renderTeachers()">
+      </div>
+
+      <div id="teachersList" class="cards-grid"></div>
+    </section>
+
+    <!-- 3. صفحة تفاصيل المعلم وطلابه (صفحة داخل صفحة) -->
+    <section id="view-teacher-detail" class="view">
+      <div class="page-header">
+        <div>
+          <h2 id="td-name">اسم المعلم</h2>
+          <p id="td-meta">رقم المعلم: - • عدد الطلاب: 0</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn-primary" onclick="openModal('addStudentModal')">+ إضافة طالب</button>
+          <button class="btn-danger-outline" onclick="deleteCurrentTeacher()">حذف المعلم</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="studentSearch" placeholder="ابحث باسم الطالب أو رقمه..." oninput="renderTeacherStudents()">
+      </div>
+
+      <div id="teacherStudentsList" class="cards-grid"></div>
+    </section>
+
+    <!-- 4. صفحة ملف الطالب الكامل والمصروفات (صفحة داخل صفحة) -->
+    <section id="view-student-detail" class="view">
+      <div class="page-header">
+        <div>
+          <h2 id="sd-name">اسم الطالب</h2>
+          <p id="sd-meta">تابع للمعلم: -</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn-danger-outline" onclick="deleteCurrentStudent()">حذف الطالب</button>
+        </div>
+      </div>
+
+      <div class="detail-layout">
+        <!-- بيانات الطالب الأساسية -->
+        <div class="panel-card">
+          <h3>بيانات الطالب والمواعيد</h3>
+          <form id="studentProfileForm" onsubmit="saveStudentProfile(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label>اسم الطالب</label>
+                <input type="text" id="sp-name" required>
+              </div>
+              <div class="form-group">
+                <label>رقم الطالب (الهاتف/الواتساب)</label>
+                <input type="text" id="sp-phone" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>ماذا يأخذ الطالب مع المعلم؟ (المادة / المنهج / الملاحظات)</label>
+              <textarea id="sp-subject" rows="2" placeholder="اكتب المادة أو التفاصيل هنا..."></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>قيمة الاشتراك الشهري المتفق عليه (₪)</label>
+                <input type="number" id="sp-fee" min="0" step="0.01" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label>وقت الحصة</label>
+                <input type="time" id="sp-time">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>أيام الحصص (مواعيد الطالب مع المعلم)</label>
+              <div class="days-selector" id="sp-days">
+                <label><input type="checkbox" value="0"> الأحد</label>
+                <label><input type="checkbox" value="1"> الاثنين</label>
+                <label><input type="checkbox" value="2"> الثلاثاء</label>
+                <label><input type="checkbox" value="3"> الأربعاء</label>
+                <label><input type="checkbox" value="4"> الخميس</label>
+                <label><input type="checkbox" value="5"> الجمعة</label>
+                <label><input type="checkbox" value="6"> السبت</label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary full-width">💾 حفظ بيانات الطالب</button>
+          </form>
+        </div>
+
+        <!-- ملخص مالي وتسجيل دفعة جديدة -->
+        <div class="panel-card">
+          <h3>الحالة المالية وتسجيل دفعة</h3>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <span>إجمالي المسدد (كل الفترات)</span>
+              <strong id="sd-total-paid">0 ₪</strong>
+            </div>
+            <div class="mini-stat">
+              <span>المتبقي من اشتراك الشهر الحالي</span>
+              <strong id="sd-current-remaining" class="text-danger">0 ₪</strong>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <h4>تسجيل دفعة مالية جديدة</h4>
+          <form id="addPaymentForm" onsubmit="addStudentPayment(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label>المبلغ الذي سدده الطالب (₪)</label>
+                <input type="number" id="pay-amount" min="0.01" step="0.01" required placeholder="مثال: 200">
+              </div>
+              <div class="form-group">
+                <label>المتبقي منه (اختياري/تلقائي)</label>
+                <input type="number" id="pay-remaining" min="0" step="0.01" placeholder="يحسب تلقائياً">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>عن شهر</label>
+                <select id="pay-month" required></select>
+              </div>
+              <div class="form-group">
+                <label>عن سنة</label>
+                <select id="pay-year" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>تاريخ السداد الفعلي</label>
+                <input type="date" id="pay-date" required>
+              </div>
+              <div class="form-group">
+                <label>ملاحظة / طريقة الدفع</label>
+                <input type="text" id="pay-note" placeholder="نقدي / تحويل بنكي...">
+              </div>
+            </div>
+
+            <button type="submit" class="btn-success full-width">💾 حفظ الدفعة في جدول المصروفات</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- جدول سجل المصروفات والدفعات -->
+      <div class="panel-card mt-20">
+        <h3>جدول المصروفات والدفعات المسجلة للطالب</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الشهر / السنة</th>
+                <th>المبلغ المسدد</th>
+                <th>المتبقي</th>
+                <th>يوم وتاريخ السداد</th>
+                <th>ملاحظة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="studentPaymentsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. صفحة مواعيد اليوم وغداً -->
+    <section id="view-schedules" class="view">
+      <div class="page-header">
+        <div>
+          <h2>مواعيد اليوم وغداً</h2>
+          <p>متابعة سريعة لجميع حصص المعلمين مع الطلاب اليوم وغداً.</p>
+        </div>
+      </div>
+
+      <div class="detail-layout">
+        <div class="panel-card">
+          <h3 id="todayTitle">مواعيد اليوم</h3>
+          <div id="todayScheduleList" class="schedule-list"></div>
+        </div>
+        <div class="panel-card">
+          <h3 id="tomorrowTitle">مواعيد غداً</h3>
+          <div id="tomorrowScheduleList" class="schedule-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. فولدر الحسابات وتقفيل الشهر -->
+    <section id="view-accounts" class="view">
+      <div class="page-header">
+        <div>
+          <h2>فولدر الحسابات وتقفيل الشهر</h2>
+          <p>مراجعة حالة سداد كل طالب (سدد / لم يسدد) مع إجمالي المحصل لمطابقة التحويلات.</p>
+        </div>
+        <div class="filter-bar">
+          <select id="accMonth" onchange="renderAccounts()"></select>
+          <select id="accYear" onchange="renderAccounts()"></select>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card highlight">
+          <span class="stat-label">إجمالي المحصل في الشهر المختار</span>
+          <strong class="stat-value" id="acc-total-collected">0 ₪</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">إجمالي الاشتراكات المتوقعة</span>
+          <strong class="stat-value" id="acc-total-expected">0 ₪</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عدد الطلاب المسددين</span>
+          <strong class="stat-value" id="acc-paid-count">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عدد غير المسددين</span>
+          <strong class="stat-value text-danger" id="acc-unpaid-count">0</strong>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الطالب</th>
+                <th>المعلم</th>
+                <th>الاشتراك الشهري</th>
+                <th>المدفوع هذا الشهر</th>
+                <th>المتبقي</th>
+                <th>الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- نافذة إضافة معلم -->
+  <div id="addTeacherModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>إضافة معلم جديد</h3>
+        <button class="close-btn" onclick="closeModal('addTeacherModal')">&times;</button>
+      </div>
+      <form onsubmit="addTeacher(event)">
+        <div class="form-group">
+          <label>اسم المعلم</label>
+          <input type="text" id="new-teacher-name" required placeholder="اكتب اسم المعلم هنا">
+        </div>
+        <div class="form-group">
+          <label>رقم المعلم (الهاتف)</label>
+          <input type="text" id="new-teacher-phone" required placeholder="اكتب رقم هاتف المعلم">
+        </div>
+        <button type="submit" class="btn-primary full-width">حفظ المعلم</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة طالب -->
+  <div id="addStudentModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>إضافة طالب جديد للمعلم</h3>
+        <button class="close-btn" onclick="closeModal('addStudentModal')">&times;</button>
+      </div>
+      <form onsubmit="addStudent(event)">
+        <div class="form-group">
+          <label>اسم الطالب</label>
+          <input type="text" id="new-student-name" required placeholder="اكتب اسم الطالب هنا">
+        </div>
+        <div class="form-group">
+          <label>رقم الطالب (الهاتف)</label>
+          <input type="text" id="new-student-phone" required placeholder="اكتب رقم الطالب">
+        </div>
+        <div class="form-group">
+          <label>ماذا يأخذ الطالب مع المعلم؟</label>
+          <input type="text" id="new-student-subject" placeholder="مثال: رياضيات / لغة إنجليزية">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>الاشتراك الشهري (₪)</label>
+            <input type="number" id="new-student-fee" min="0" step="0.01" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>وقت الحصة</label>
+            <input type="time" id="new-student-time">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>أيام الحصص</label>
+          <div class="days-selector" id="new-student-days">
+            <label><input type="checkbox" value="0"> الأحد</label>
+            <label><input type="checkbox" value="1"> الاثنين</label>
+            <label><input type="checkbox" value="2"> الثلاثاء</label>
+            <label><input type="checkbox" value="3"> الأربعاء</label>
+            <label><input type="checkbox" value="4"> الخميس</label>
+            <label><input type="checkbox" value="5"> الجمعة</label>
+            <label><input type="checkbox" value="6"> السبت</label>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary full-width">حفظ الطالب</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- إشعار منبثق -->
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
